@@ -239,37 +239,6 @@ window.umbrellaAccountState = function (email) {
   b.className = 'ready' + (email ? ' in' : '');
 };
 </script>
-<!-- umb-loader -->
-<link rel="preload" as="image" href="loading-p.jpg" media="(max-aspect-ratio: 1/1)" fetchpriority="high">
-<link rel="preload" as="image" href="loading-w.jpg" media="(min-aspect-ratio: 1/1)" fetchpriority="high">
-<style id="umb-loader-css">
-html, body { background: #fd7d74 !important; }
-#status { visibility: visible !important; background: #fd7d74 url(loading-p.jpg) center / cover no-repeat !important; }
-@media (min-aspect-ratio: 1/1) { #status { background-image: url(loading-w.jpg) !important; } }
-html.umb-wide #status { top: 40px !important; }
-#status::before, #status-splash { display: none !important; }
-#status-progress { -webkit-appearance: none; appearance: none; position: absolute; bottom: calc(4% + env(safe-area-inset-bottom, 0px)) !important; left: 20% !important; right: 20% !important; width: 60% !important; height: 8px; border: 0; border-radius: 99px; background: rgba(0,0,0,.35); overflow: hidden; }
-#status-progress::-webkit-progress-bar { background: rgba(0,0,0,.35); border-radius: 99px; }
-#status-progress::-webkit-progress-value { background: #fff; border-radius: 99px; }
-#status-progress::-moz-progress-bar { background: #fff; border-radius: 99px; }
-</style>
-<script id="umb-loader-js">
-// once the download bar is full the game is still starting up: keep the bar moving so it never looks stuck
-(function () {
-  var t = setInterval(function () {
-    var p = document.getElementById('status-progress');
-    if (!p || !p.isConnected) return clearInterval(t);
-    if (p.max && p.value >= p.max) { p.classList.add('starting'); p.removeAttribute('value'); }
-  }, 150);
-})();
-</script>
-<style>
-#status-progress.starting, #status-progress:indeterminate { background: linear-gradient(90deg, rgba(255,255,255,.25) 0%, #fff 50%, rgba(255,255,255,.25) 100%) 0 0 / 200% 100% !important; animation: umbstart 1.1s linear infinite; }
-#status-progress:indeterminate::-webkit-progress-bar { background: transparent; }
-#status-progress:indeterminate::-moz-progress-bar { background: transparent; }
-@keyframes umbstart { from { background-position: 200% 0; } to { background-position: 0 0; } }
-</style>
-<!-- /umb-loader -->
 <style id="umb-ui-css">
 .umb-ov { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(14, 10, 24, .62); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; animation: umbFade .18s ease-out; -webkit-user-select: text; user-select: text; touch-action: auto; }
 .umb-card { position: relative; width: 100%; max-width: 400px; max-height: calc(100% - 8px); overflow: auto; background: #fff; color: #1d1b26; border-radius: 22px; box-shadow: 0 24px 60px rgba(0,0,0,.45); animation: umbPop .28s cubic-bezier(.2,1.3,.4,1); }
@@ -451,6 +420,37 @@ html.umb-wide #status { top: 40px !important; }
   };
 })();
 </script>
+<!-- umb-loader -->
+<link rel="preload" as="image" href="loading-p.jpg" media="(max-aspect-ratio: 1/1)" fetchpriority="high">
+<link rel="preload" as="image" href="loading-w.jpg" media="(min-aspect-ratio: 1/1)" fetchpriority="high">
+<style id="umb-loader-css">
+html, body { background: #fd7d74 !important; }
+#status { visibility: visible !important; background: #fd7d74 url(loading-p.jpg) center / cover no-repeat !important; }
+@media (min-aspect-ratio: 1/1) { #status { background-image: url(loading-w.jpg) !important; } }
+html.umb-wide #status { top: 40px !important; }
+#status::before, #status-splash { display: none !important; }
+#status-progress { -webkit-appearance: none; appearance: none; position: absolute; bottom: calc(4% + env(safe-area-inset-bottom, 0px)) !important; left: 20% !important; right: 20% !important; width: 60% !important; height: 8px; border: 0; border-radius: 99px; background: rgba(0,0,0,.35); overflow: hidden; }
+#status-progress::-webkit-progress-bar { background: rgba(0,0,0,.35); border-radius: 99px; }
+#status-progress::-webkit-progress-value { background: #fff; border-radius: 99px; }
+#status-progress::-moz-progress-bar { background: #fff; border-radius: 99px; }
+</style>
+<script id="umb-loader-js">
+// once the download bar is full the game is still starting up: keep the bar moving so it never looks stuck
+(function () {
+  var t = setInterval(function () {
+    var p = document.getElementById('status-progress');
+    if (!p || !p.isConnected) return clearInterval(t);
+    if (p.max && p.value >= p.max) { p.classList.add('starting'); p.removeAttribute('value'); }
+  }, 150);
+})();
+</script>
+<style>
+#status-progress.starting, #status-progress:indeterminate { background: linear-gradient(90deg, rgba(255,255,255,.25) 0%, #fff 50%, rgba(255,255,255,.25) 100%) 0 0 / 200% 100% !important; animation: umbstart 1.1s linear infinite; }
+#status-progress:indeterminate::-webkit-progress-bar { background: transparent; }
+#status-progress:indeterminate::-moz-progress-bar { background: transparent; }
+@keyframes umbstart { from { background-position: 200% 0; } to { background-position: 0 0; } }
+</style>
+<!-- /umb-loader -->
 </head>
 	<body><div id="umb-bar"><a href="/" target="_blank" rel="noopener"><span>Umbrella</span>Software &middot; Paper Plane Patrol</a><button id="umb-acct" type="button" onclick="window.umbrellaAccount&amp;&amp;window.umbrellaAccount()">Sign in</button></div>
 		<canvas id="canvas">
@@ -469,7 +469,7 @@ html.umb-wide #status { top: 40px !important; }
 
 		<script src="../engine/godot-aeb72635d316.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":(window.UMB_ARGS||[]),"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"../engine/godot-aeb72635d316","mainPack":"index.pck","experimentalVK":true,"fileSizes":{"index.pck":865472,"../engine/godot-aeb72635d316.wasm":26668745},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":""};
+const GODOT_CONFIG = {"args":(window.UMB_ARGS||[]),"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"../engine/godot-aeb72635d316","mainPack":"index.pck","experimentalVK":true,"fileSizes":{"index.pck":865584,"../engine/godot-aeb72635d316.wasm":26668745},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":""};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
