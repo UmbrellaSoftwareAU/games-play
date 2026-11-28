@@ -174,17 +174,62 @@ html, body { background: #0e2347; overscroll-behavior: none; -webkit-user-select
 /* the game icon while the game engine downloads */
 #status::before { content: ''; position: absolute; left: 50%; top: 42%; width: min(46vw, 260px); aspect-ratio: 1; transform: translate(-50%, -50%); background: url(index.512x512.png) center / contain no-repeat; border-radius: 22%; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
 </style>
-	<style id="umb-bar-css">
-#umb-bar { display: none; position: fixed; left: 0; right: 0; top: 0; height: 40px; z-index: 5; align-items: center; justify-content: space-between; padding: 0 12px 0 16px; box-sizing: border-box; background: #fff; box-shadow: 0 1px 6px rgba(0,0,0,.25); font: 700 15px/1 system-ui, sans-serif; color: #333; }
-#umb-bar a { color: inherit; text-decoration: none; }
-#umb-bar a span { color: #e8613c; }
-#umb-acct { max-width: 50vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 7px 16px; border: 0; border-radius: 999px; background: #e8613c; color: #fff; font: 700 14px/1.2 system-ui, sans-serif; cursor: pointer; visibility: hidden; }
+	<!-- umb-loader -->
+<link rel="preload" as="image" href="loading-p.jpg" media="(max-aspect-ratio: 1/1)" fetchpriority="high">
+<link rel="preload" as="image" href="loading-w.jpg" media="(min-aspect-ratio: 1/1)" fetchpriority="high">
+<style id="umb-loader-css">
+html, body { background: #22416e !important; }
+#status { visibility: visible !important; background: #22416e url(loading-p.jpg) center / cover no-repeat !important; }
+@media (min-aspect-ratio: 1/1) { #status { background-image: url(loading-w.jpg) !important; } }
+html.umb-wide #status { top: 40px !important; }
+#status::before, #status-splash { display: none !important; }
+#status-progress { -webkit-appearance: none; appearance: none; position: absolute; bottom: calc(4% + env(safe-area-inset-bottom, 0px)) !important; left: 20% !important; right: 20% !important; width: 60% !important; height: 8px; border: 0; border-radius: 99px; background: rgba(0,0,0,.35); overflow: hidden; }
+#status-progress::-webkit-progress-bar { background: rgba(0,0,0,.35); border-radius: 99px; }
+#status-progress::-webkit-progress-value { background: #fff; border-radius: 99px; }
+#status-progress::-moz-progress-bar { background: #fff; border-radius: 99px; }
+</style>
+<script id="umb-loader-js">
+// once the download bar is full the game is still starting up: keep the bar moving so it never looks stuck
+(function () {
+  var t = setInterval(function () {
+    var p = document.getElementById('status-progress');
+    if (!p || !p.isConnected) return clearInterval(t);
+    if (p.max && p.value >= p.max) { p.classList.add('starting'); p.removeAttribute('value'); }
+  }, 150);
+})();
+</script>
+<style>
+#status-progress.starting, #status-progress:indeterminate { background: linear-gradient(90deg, rgba(255,255,255,.25) 0%, #fff 50%, rgba(255,255,255,.25) 100%) 0 0 / 200% 100% !important; animation: umbstart 1.1s linear infinite; }
+#status-progress:indeterminate::-webkit-progress-bar { background: transparent; }
+#status-progress:indeterminate::-moz-progress-bar { background: transparent; }
+@keyframes umbstart { from { background-position: 200% 0; } to { background-position: 0 0; } }
+</style>
+<!-- /umb-loader -->
+<style id="umb-bar-css">
+#umb-bar { display: none; position: fixed; left: 0; right: 0; top: 0; height: 40px; z-index: 5; align-items: center; justify-content: space-between; gap: 12px; padding: 0 10px 0 12px; box-sizing: border-box; background: linear-gradient(180deg, #ffffff, #fbf7f5); border-bottom: 1px solid rgba(0,0,0,.08); box-shadow: 0 2px 10px rgba(0,0,0,.18); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #2a2733; -webkit-user-select: none; user-select: none; }
+#umb-bar .umb-l { display: flex; align-items: center; gap: 10px; min-width: 0; }
+#umb-bar .umb-home { display: flex; align-items: center; gap: 7px; color: inherit; text-decoration: none; font-weight: 800; font-size: 15px; letter-spacing: -.2px; white-space: nowrap; }
+#umb-bar .umb-home svg { width: 24px; height: 24px; flex: none; }
+#umb-bar .umb-home b { color: #e8613c; font-weight: 800; }
+#umb-bar .umb-sep { width: 1px; height: 20px; background: rgba(0,0,0,.12); flex: none; }
+#umb-bar .umb-bgame { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 700; font-size: 14px; color: #4a4656; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#umb-bar .umb-bgame img { width: 24px; height: 24px; border-radius: 6px; flex: none; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+#umb-acct { display: flex; align-items: center; gap: 7px; max-width: 45vw; padding: 5px 14px 5px 6px; border: 0; border-radius: 999px; background: linear-gradient(180deg, #f0703f, #e2552f); color: #fff; font: 700 13.5px/1.2 system-ui, -apple-system, sans-serif; cursor: pointer; visibility: hidden; box-shadow: 0 2px 0 #b9411f; transition: filter .15s; }
+#umb-acct:hover { filter: brightness(1.06); }
+#umb-acct i { width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,.25); display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 12px; flex: none; }
+#umb-acct span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #umb-acct.ready { visibility: visible; }
-#umb-acct.in { background: #fff; color: #e8613c; box-shadow: inset 0 0 0 2px #e8613c; }
+#umb-acct.in { background: #fff; color: #2a2733; box-shadow: inset 0 0 0 1.5px #e7e3ec; }
+#umb-acct.in i { background: #e8613c; color: #fff; font-weight: 800; }
 html.umb-wide #umb-bar { display: flex; }
 html.umb-wide #canvas { position: absolute !important; top: 40px !important; left: 0 !important; }
+#umb-tab { display: none; position: fixed; left: 0; top: 38%; z-index: 5; width: 34px; padding: 7px 0 6px; border: 0; border-radius: 0 12px 12px 0; background: rgba(255,255,255,.94); box-shadow: 0 2px 10px rgba(0,0,0,.3); flex-direction: column; align-items: center; gap: 3px; cursor: pointer; font: 800 8.5px/1 system-ui, -apple-system, sans-serif; color: #e8613c; letter-spacing: .1px; -webkit-tap-highlight-color: transparent; }
+#umb-tab svg { width: 22px; height: 22px; }
+#umb-tab.in span { display: none; }
+#umb-tab.in::after { content: ''; position: absolute; right: 5px; top: 6px; width: 7px; height: 7px; border-radius: 50%; background: #2fbf71; box-shadow: 0 0 0 1.5px #fff; }
+html.umb-phone.umb-ready #umb-tab { display: flex; }
 </style>
-<script>
+<script id="umb-sound-js">
 // Sound: wake the game's audio on every click, tap or key (browsers only let sound
 // start from one, and iPhones pause it when the page is put away), and play even
 // with an iPhone's silent switch on.
@@ -215,13 +260,23 @@ html.umb-wide #canvas { position: absolute !important; top: 40px !important; lef
   document.addEventListener('visibilitychange', function () { if (!document.hidden) wake(); });
 })();
 </script>
-<script>
+<script id="umb-bar-js">
 (function () {
   var BAR = 40;
   var d = Object.getOwnPropertyDescriptor(window, 'innerHeight') || Object.getOwnPropertyDescriptor(Window.prototype, 'innerHeight');
   var dw = Object.getOwnPropertyDescriptor(window, 'innerWidth') || Object.getOwnPropertyDescriptor(Window.prototype, 'innerWidth');
-  function wide() { return dw.get.call(window) > d.get.call(window); }
-  function mark() { document.documentElement.classList.toggle('umb-wide', wide()); }
+  // a phone or tablet: touch first, and a short side under 820px (no bar there, it would squash the game)
+  function phone() {
+    var w = dw.get.call(window), h = d.get.call(window);
+    var touch = window.matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+    return touch && Math.min(w, h) < 820;
+  }
+  function wide() { return !phone() && dw.get.call(window) > d.get.call(window); }
+  function mark() {
+    var r = document.documentElement;
+    r.classList.toggle('umb-wide', wide());
+    r.classList.toggle('umb-phone', !wide());
+  }
   try {
     Object.defineProperty(window, 'innerHeight', { configurable: true, get: function () {
       var h = d.get.call(window);
@@ -232,44 +287,20 @@ html.umb-wide #canvas { position: absolute !important; top: 40px !important; lef
   window.addEventListener('resize', mark);
 })();
 window.umbrellaAccountState = function (email) {
-  var b = document.getElementById('umb-acct');
-  if (!b) return;
-  b.textContent = email ? email : 'Sign in';
-  b.title = email ? 'Signed in as ' + email + '. Click to sign out.' : 'Sign in to keep your purchases on your UmbrellaSoftware account';
-  b.className = 'ready' + (email ? ' in' : '');
+  var b = document.getElementById('umb-acct'), t = document.getElementById('umb-tab');
+  document.documentElement.classList.add('umb-ready');
+  if (b) {
+    b.innerHTML = email ? '<i>' + email.charAt(0).toUpperCase() + '</i><span></span>' : '<i>\u{1F464}</i><span>Sign in</span>';
+    if (email) b.querySelector('span').textContent = email;
+    b.title = email ? 'Signed in as ' + email + '. Click to sign out.' : 'Sign in to keep your purchases on your UmbrellaSoftware account';
+    b.className = 'ready' + (email ? ' in' : '');
+  }
+  if (t) {
+    t.className = email ? 'in' : '';
+    t.title = email ? 'Signed in as ' + email : 'Sign in';
+  }
 };
 </script>
-<!-- umb-loader -->
-<link rel="preload" as="image" href="loading-p.jpg" media="(max-aspect-ratio: 1/1)" fetchpriority="high">
-<link rel="preload" as="image" href="loading-w.jpg" media="(min-aspect-ratio: 1/1)" fetchpriority="high">
-<style id="umb-loader-css">
-html, body { background: #2a456c !important; }
-#status { visibility: visible !important; background: #2a456c url(loading-p.jpg) center / cover no-repeat !important; }
-@media (min-aspect-ratio: 1/1) { #status { background-image: url(loading-w.jpg) !important; } }
-html.umb-wide #status { top: 40px !important; }
-#status::before, #status-splash { display: none !important; }
-#status-progress { -webkit-appearance: none; appearance: none; position: absolute; bottom: calc(4% + env(safe-area-inset-bottom, 0px)) !important; left: 20% !important; right: 20% !important; width: 60% !important; height: 8px; border: 0; border-radius: 99px; background: rgba(0,0,0,.35); overflow: hidden; }
-#status-progress::-webkit-progress-bar { background: rgba(0,0,0,.35); border-radius: 99px; }
-#status-progress::-webkit-progress-value { background: #fff; border-radius: 99px; }
-#status-progress::-moz-progress-bar { background: #fff; border-radius: 99px; }
-</style>
-<script id="umb-loader-js">
-// once the download bar is full the game is still starting up: keep the bar moving so it never looks stuck
-(function () {
-  var t = setInterval(function () {
-    var p = document.getElementById('status-progress');
-    if (!p || !p.isConnected) return clearInterval(t);
-    if (p.max && p.value >= p.max) { p.classList.add('starting'); p.removeAttribute('value'); }
-  }, 150);
-})();
-</script>
-<style>
-#status-progress.starting, #status-progress:indeterminate { background: linear-gradient(90deg, rgba(255,255,255,.25) 0%, #fff 50%, rgba(255,255,255,.25) 100%) 0 0 / 200% 100% !important; animation: umbstart 1.1s linear infinite; }
-#status-progress:indeterminate::-webkit-progress-bar { background: transparent; }
-#status-progress:indeterminate::-moz-progress-bar { background: transparent; }
-@keyframes umbstart { from { background-position: 200% 0; } to { background-position: 0 0; } }
-</style>
-<!-- /umb-loader -->
 <style id="umb-ui-css">
 .umb-ov { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(14, 10, 24, .62); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; animation: umbFade .18s ease-out; -webkit-user-select: text; user-select: text; touch-action: auto; }
 .umb-card { position: relative; width: 100%; max-width: 400px; max-height: calc(100% - 8px); overflow: auto; background: #fff; color: #1d1b26; border-radius: 22px; box-shadow: 0 24px 60px rgba(0,0,0,.45); animation: umbPop .28s cubic-bezier(.2,1.3,.4,1); }
@@ -452,7 +483,7 @@ html.umb-wide #status { top: 40px !important; }
 })();
 </script>
 </head>
-	<body><div id="umb-bar"><a href="/" target="_blank" rel="noopener"><span>Umbrella</span>Software &middot; Fogfire</a><button id="umb-acct" type="button" onclick="window.umbrellaAccount&amp;&amp;window.umbrellaAccount()">Sign in</button></div>
+	<body><div id="umb-bar"><div class="umb-l"><a class="umb-home" href="/" target="_blank" rel="noopener"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#e8613c"/><path d="M12 34a20 20 0 0 1 40 0c-3-3-7-3-10 0-3-3-7-3-10 0-3-3-7-3-10 0-3-3-7-3-10 0z" fill="#fff"/><path d="M32 34v14a4 4 0 0 1-8 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg><span><b>Umbrella</b>Software</span></a><span class="umb-sep"></span><span class="umb-bgame"><img src="index.144x144.png" alt="">Fogfire</span></div><button id="umb-acct" type="button" onclick="window.umbrellaAccount&amp;&amp;window.umbrellaAccount()">Sign in</button></div><button id="umb-tab" type="button" aria-label="Sign in" onclick="window.umbrellaAccount&amp;&amp;window.umbrellaAccount()"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#e8613c"/><path d="M12 34a20 20 0 0 1 40 0c-3-3-7-3-10 0-3-3-7-3-10 0-3-3-7-3-10 0-3-3-7-3-10 0z" fill="#fff"/><path d="M32 34v14a4 4 0 0 1-8 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg><span>Sign in</span></button>
 		<canvas id="canvas">
 			Your browser does not support the canvas tag.
 		</canvas>
@@ -469,7 +500,7 @@ html.umb-wide #status { top: 40px !important; }
 
 		<script src="../engine/godot-aeb72635d316.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":(window.UMB_ARGS||[]),"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"../engine/godot-aeb72635d316","mainPack":"index.pck","experimentalVK":true,"fileSizes":{"index.pck":2008064,"../engine/godot-aeb72635d316.wasm":26668745},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":""};
+const GODOT_CONFIG = {"args":(window.UMB_ARGS||[]),"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"../engine/godot-aeb72635d316","mainPack":"index.pck","experimentalVK":true,"fileSizes":{"index.pck":2008160,"../engine/godot-aeb72635d316.wasm":26668745},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":""};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
