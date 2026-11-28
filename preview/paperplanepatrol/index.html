@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<title>Paper Plane Patrol</title>
+		<style>
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	color: white;
+	background-color: black;
+	overflow: hidden;
+	touch-action: none;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#status, #status-splash, #status-progress {
+	position: absolute;
+	left: 0;
+	right: 0;
+}
+
+#status, #status-splash {
+	top: 0;
+	bottom: 0;
+}
+
+#status {
+	background-color: #ff9a5a;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	visibility: hidden;
+}
+
+#status-splash {
+	max-height: 100%;
+	max-width: 100%;
+	margin: auto;
+}
+
+#status-splash.show-image--false {
+	display: none;
+}
+
+#status-splash.fullsize--true {
+	height: 100%;
+	width: 100%;
+	object-fit: contain;
+}
+
+#status-splash.use-filter--false {
+	image-rendering: pixelated;
+}
+
+#status-progress, #status-notice {
+	display: none;
+}
+
+#status-progress {
+	bottom: 10%;
+	width: 50%;
+	margin: 0 auto;
+}
+
+#status-notice {
+	background-color: #5b3943;
+	border-radius: 0.5rem;
+	border: 1px solid #9b3943;
+	color: #e0e0e0;
+	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
+	line-height: 1.3;
+	margin: 0 2rem;
+	overflow: hidden;
+	padding: 1rem;
+	text-align: center;
+	z-index: 1;
+}
+		</style>
+		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+<link rel="manifest" href="index.manifest.json">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Paper Plane Patrol">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#ff9a5a">
+<script>
+// iPhone sound: play even with the silent switch on, and wake the game's audio on every tap
+// (iOS only lets sound start from a finished tap, and pauses it when the app is put away).
+(function () {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  var ctxs = [];
+  ['AudioContext', 'webkitAudioContext'].forEach(function (k) {
+    var O = window[k];
+    if (!O) return;
+    var W = function (a) { var c = new O(a); ctxs.push(c); return c; };
+    W.prototype = O.prototype;
+    window[k] = W;
+  });
+  function wake() {
+    ctxs.forEach(function (c) {
+      if (c.state !== 'running' && c.state !== 'closed') {
+        try {
+          c.resume();
+          var src = c.createBufferSource();
+          src.buffer = c.createBuffer(1, 1, 22050);
+          src.connect(c.destination);
+          src.start(0);
+        } catch (e) {}
+      }
+    });
+  }
+  ['touchend', 'pointerup', 'click', 'keydown'].forEach(function (t) { document.addEventListener(t, wake, true); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) wake(); });
+})();
+</script>
+<script>
+// F11 (and F12): let the browser have them. The game takes every key press while it has
+// focus, which stopped F11 from switching the page to full screen once the game loaded.
+(function () {
+  function pass(e) { if (e.key === 'F11' || e.key === 'F12') e.stopImmediatePropagation(); }
+  window.addEventListener('keydown', pass, true);
+  window.addEventListener('keyup', pass, true);
+})();
+</script>
+<script>
+// Speed: draw at most about 1600 pixels down the long side of the screen (the game's own
+// layout is about 1280 tall). Very sharp phone screens would otherwise draw 2 to 3 times
+// the pixels the game needs, every frame.
+// Add ?hd=1 to the address to turn this off and compare, or ?px=1200 to try another limit.
+(function () {
+  try {
+    if (location.search.indexOf('hd=1') >= 0) return;
+    var real = window.devicePixelRatio || 1;
+    var m = location.search.match(/[?&]px=(\d+)/);
+    var limit = m ? Math.max(400, +m[1]) : 1600;
+    Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: function () {
+      var css = Math.max(window.innerWidth, window.innerHeight) || 1;
+      return Math.max(1, Math.min(real, limit / css));
+    } });
+  } catch (e) {}
+})();
+</script>
+<script>
+// Test switches from the address, passed to the game as command-line arguments
+// (tools/web_post.sh): ?bench=1 plays the game's speed benchmark on a save of its own.
+(function () {
+  var a = ['--'];
+  var q = location.search;
+  if (/[?&]bench=1/.test(q)) a = a.concat(['--bench'], []);
+  if (/[?&]fps=1/.test(q)) a.push('--fps');
+  window.UMB_ARGS = a.length > 1 ? a : [];
+})();
+</script>
+<style>
+:root { --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); }
+html, body { background: #ff9a5a; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: none; }
+#canvas { touch-action: none; }
+/* the game icon while the game engine downloads */
+#status::before { content: ''; position: absolute; left: 50%; top: 42%; width: min(46vw, 260px); aspect-ratio: 1; transform: translate(-50%, -50%); background: url(index.512x512.png) center / contain no-repeat; border-radius: 22%; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
+</style>
+	<!-- umb-loader -->
+<link rel="preload" as="image" href="loading-p.jpg" media="(max-aspect-ratio: 1/1)" fetchpriority="high">
+<link rel="preload" as="image" href="loading-w.jpg" media="(min-aspect-ratio: 1/1)" fetchpriority="high">
+<style id="umb-loader-css">
+html, body { background: #ff7c74 !important; }
+#status { visibility: visible !important; background: #ff7c74 url(loading-p.jpg) center / cover no-repeat !important; }
+@media (min-aspect-ratio: 1/1) { #status { background-image: url(loading-w.jpg) !important; } }
+html.umb-wide #status { top: 40px !important; }
+#status::before, #status-splash { display: none !important; }
+#status-progress { -webkit-appearance: none; appearance: none; position: absolute; bottom: calc(4% + env(safe-area-inset-bottom, 0px)) !important; left: 20% !important; right: 20% !important; width: 60% !important; height: 8px; border: 0; border-radius: 99px; background: rgba(0,0,0,.35); overflow: hidden; }
+#status-progress::-webkit-progress-bar { background: rgba(0,0,0,.35); border-radius: 99px; }
+#status-progress::-webkit-progress-value { background: #fff; border-radius: 99px; }
+#status-progress::-moz-progress-bar { background: #fff; border-radius: 99px; }
+</style>
+<script id="umb-loader-js">
+// once the download bar is full the game is still starting up: keep the bar moving so it never looks stuck
+(function () {
+  var t = setInterval(function () {
+    var p = document.getElementById('status-progress');
+    if (!p || !p.isConnected) return clearInterval(t);
+    if (p.max && p.value >= p.max) { p.classList.add('starting'); p.removeAttribute('value'); }
+  }, 150);
+})();
+</script>
+<style>
+#status-progress.starting, #status-progress:indeterminate { background: linear-gradient(90deg, rgba(255,255,255,.25) 0%, #fff 50%, rgba(255,255,255,.25) 100%) 0 0 / 200% 100% !important; animation: umbstart 1.1s linear infinite; }
+#status-progress:indeterminate::-webkit-progress-bar { background: transparent; }
+#status-progress:indeterminate::-moz-progress-bar { background: transparent; }
+@keyframes umbstart { from { background-position: 200% 0; } to { background-position: 0 0; } }
+</style>
+<!-- /umb-loader -->
+<style id="umb-bar-css">
+#umb-bar { display: none; position: fixed; left: 0; right: 0; top: 0; height: 40px; z-index: 5; align-items: center; justify-content: space-between; gap: 12px; padding: 0 10px 0 12px; box-sizing: border-box; background: linear-gradient(180deg, #ffffff, #fbf7f5); border-bottom: 1px solid rgba(0,0,0,.08); box-shadow: 0 2px 10px rgba(0,0,0,.18); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #2a2733; -webkit-user-select: none; user-select: none; }
+#umb-bar .umb-l { display: flex; align-items: center; gap: 10px; min-width: 0; }
+#umb-bar .umb-home { display: flex; align-items: center; gap: 7px; color: inherit; text-decoration: none; font-weight: 800; font-size: 15px; letter-spacing: -.2px; white-space: nowrap; }
+#umb-bar .umb-home svg { width: 24px; height: 24px; flex: none; }
+#umb-bar .umb-home b { color: #e8613c; font-weight: 800; }
+#umb-bar .umb-sep { width: 1px; height: 20px; background: rgba(0,0,0,.12); flex: none; }
+#umb-bar .umb-bgame { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 700; font-size: 14px; color: #4a4656; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#umb-bar .umb-bgame img { width: 24px; height: 24px; border-radius: 6px; flex: none; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+#umb-acct { display: flex; align-items: center; gap: 7px; max-width: 45vw; padding: 5px 14px 5px 6px; border: 0; border-radius: 999px; background: linear-gradient(180deg, #f0703f, #e2552f); color: #fff; font: 700 13.5px/1.2 system-ui, -apple-system, sans-serif; cursor: pointer; visibility: hidden; box-shadow: 0 2px 0 #b9411f; transition: filter .15s; }
+#umb-acct:hover { filter: brightness(1.06); }
+#umb-acct i { width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,.25); display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 12px; flex: none; }
+#umb-acct span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#umb-acct.ready { visibility: visible; }
+#umb-acct.in { background: #fff; color: #2a2733; box-shadow: inset 0 0 0 1.5px #e7e3ec; }
+#umb-acct.in i { background: #e8613c; color: #fff; font-weight: 800; }
+html.umb-wide #umb-bar { display: flex; }
+html.umb-wide #canvas { position: absolute !important; top: 40px !important; left: 0 !important; }
+#umb-tab { display: none; position: fixed; left: 0; top: 62%; z-index: 5; width: 18px; height: 46px; padding: 0; border: 0; border-radius: 0 10px 10px 0; background: #e8613c; box-shadow: 0 2px 8px rgba(0,0,0,.35); align-items: center; justify-content: center; cursor: pointer; opacity: .92; -webkit-tap-highlight-color: transparent; }
+#umb-tab svg { width: 15px; height: 15px; margin-left: -1px; }
+#umb-tab svg rect { fill: transparent; }
+#umb-tab span { display: none; }
+#umb-tab.in::after { content: ''; position: absolute; right: 2px; top: 3px; width: 6px; height: 6px; border-radius: 50%; background: #2fbf71; box-shadow: 0 0 0 1.5px #fff; }
+html.umb-phone.umb-ready #umb-tab { display: flex; }
+</style>
+<script id="umb-sound-js">
+// Sound: wake the game's audio on every click, tap or key (browsers only let sound
+// start from one, and iPhones pause it when the page is put away), and play even
+// with an iPhone's silent switch on.
+(function () {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  var ctxs = [];
+  ['AudioContext', 'webkitAudioContext'].forEach(function (k) {
+    var O = window[k];
+    if (!O) return;
+    var W = function (a) { var c = new O(a); ctxs.push(c); return c; };
+    W.prototype = O.prototype;
+    window[k] = W;
+  });
+  function wake() {
+    ctxs.forEach(function (c) {
+      if (c.state !== 'running' && c.state !== 'closed') {
+        try {
+          c.resume();
+          var src = c.createBufferSource();
+          src.buffer = c.createBuffer(1, 1, 22050);
+          src.connect(c.destination);
+          src.start(0);
+        } catch (e) {}
+      }
+    });
+  }
+  ['touchend', 'pointerup', 'pointerdown', 'click', 'keydown'].forEach(function (t) { document.addEventListener(t, wake, true); });
+  // Matt, 28 Nov: no sound while the tab is hidden or the browser is minimised; it comes back on return
+  function hush() { ctxs.forEach(function (c) { if (c.state === 'running') { try { c.suspend(); } catch (e) {} } }); }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) hush(); else wake(); });
+  window.addEventListener('pagehide', hush);
+  window.addEventListener('pageshow', function () { if (!document.hidden) wake(); });
+})();
+</script>
+<script id="umb-bar-js">
+(function () {
+  var BAR = 40;
+  var d = Object.getOwnPropertyDescriptor(window, 'innerHeight') || Object.getOwnPropertyDescriptor(Window.prototype, 'innerHeight');
+  var dw = Object.getOwnPropertyDescriptor(window, 'innerWidth') || Object.getOwnPropertyDescriptor(Window.prototype, 'innerWidth');
+  // a phone or tablet: touch first, and a short side under 820px (no bar there, it would squash the game)
+  function phone() {
+    var w = dw.get.call(window), h = d.get.call(window);
+    var touch = window.matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+    return touch && Math.min(w, h) < 820;
+  }
+  function wide() { return !phone() && dw.get.call(window) > d.get.call(window); }
+  function mark() {
+    var r = document.documentElement;
+    r.classList.toggle('umb-wide', wide());
+    r.classList.toggle('umb-phone', !wide());
+  }
+  try {
+    Object.defineProperty(window, 'innerHeight', { configurable: true, get: function () {
+      var h = d.get.call(window);
+      return wide() ? h - BAR : h;
+    } });
+  } catch (e) {}
+  mark();
+  window.addEventListener('resize', mark);
+})();
+window.umbrellaAccountState = function (email) {
+  var b = document.getElementById('umb-acct'), t = document.getElementById('umb-tab');
+  document.documentElement.classList.add('umb-ready');
+  if (b) {
+    b.innerHTML = email ? '<i>' + email.charAt(0).toUpperCase() + '</i><span></span>' : '<i>\u{1F464}</i><span>Sign in</span>';
+    if (email) b.querySelector('span').textContent = email;
+    b.title = email ? 'Signed in as ' + email + '. Click to sign out.' : 'Sign in to keep your purchases on your UmbrellaSoftware account';
+    b.className = 'ready' + (email ? ' in' : '');
+  }
+  if (t) {
+    t.className = email ? 'in' : '';
+    t.title = email ? 'Signed in as ' + email : 'Sign in';
+  }
+};
+</script>
+<style id="umb-ui-css">
+.umb-ov { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(14, 10, 24, .62); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; animation: umbFade .18s ease-out; -webkit-user-select: text; user-select: text; touch-action: auto; }
+.umb-card { position: relative; width: 100%; max-width: 400px; max-height: calc(100% - 8px); overflow: auto; background: #fff; color: #1d1b26; border-radius: 22px; box-shadow: 0 24px 60px rgba(0,0,0,.45); animation: umbPop .28s cubic-bezier(.2,1.3,.4,1); }
+.umb-hero { position: relative; padding: 22px 22px 54px; background: radial-gradient(120% 90% at 85% 0%, #ffb25b 0%, rgba(255,178,91,0) 60%), linear-gradient(135deg, #f0753f 0%, #e8613c 45%, #c9472a 100%); color: #fff; overflow: hidden; }
+.umb-hero::after { content: ''; position: absolute; right: -40px; top: -40px; width: 180px; height: 180px; border-radius: 50%; background: rgba(255,255,255,.09); }
+.umb-brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14px; letter-spacing: .2px; opacity: .95; }
+.umb-brand svg { width: 24px; height: 24px; flex: none; }
+.umb-top { position: relative; }
+.umb-x { position: absolute; right: 10px; top: 10px; z-index: 2; width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgba(255,255,255,.18); color: #fff; font-size: 18px; line-height: 36px; cursor: pointer; }
+.umb-x:hover { background: rgba(255,255,255,.3); }
+.umb-h { margin: 14px 0 4px; font-size: 24px; line-height: 1.15; font-weight: 850; letter-spacing: -.3px; }
+.umb-sub { margin: 0; font-size: 15px; line-height: 1.4; opacity: .93; }
+.umb-game { position: absolute; left: 22px; bottom: -30px; z-index: 1; width: 64px; height: 64px; border-radius: 16px; border: 4px solid #fff; background: #fff center / cover no-repeat; box-shadow: 0 6px 16px rgba(0,0,0,.25); }
+.umb-body { padding: 42px 22px 20px; }
+.umb-perks { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 9px; }
+.umb-perks li { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; line-height: 1.35; color: #3a3747; }
+.umb-perks i { flex: none; width: 22px; height: 22px; border-radius: 50%; background: #fdeae3; color: #e8613c; font-style: normal; font-weight: 900; font-size: 13px; display: flex; align-items: center; justify-content: center; }
+.umb-field { position: relative; }
+.umb-in { width: 100%; box-sizing: border-box; font-family: inherit; font-size: 17px; font-weight: 600; line-height: 1.2; color: #1d1b26; padding: 15px 16px; border: 2px solid #e4e1ea; border-radius: 14px; background: #faf9fc; outline: none; transition: border-color .15s, box-shadow .15s, background .15s; }
+.umb-in:focus { border-color: #e8613c; background: #fff; box-shadow: 0 0 0 4px rgba(232,97,60,.15); }
+.umb-in.code { text-align: center; font-size: 30px; font-weight: 800; letter-spacing: 12px; padding: 12px 8px 12px 20px; }
+.umb-err { min-height: 18px; margin: 8px 2px 0; color: #c63b2b; font-size: 13.5px; font-weight: 600; }
+.umb-go { position: relative; width: 100%; margin-top: 8px; padding: 16px; border: 0; border-radius: 14px; background: linear-gradient(180deg, #f0703f, #e2552f); color: #fff; font-family: inherit; font-size: 17px; font-weight: 800; line-height: 1; cursor: pointer; box-shadow: 0 6px 0 #b9411f, 0 10px 20px rgba(232,97,60,.35); transition: transform .08s, box-shadow .08s, filter .15s; }
+.umb-go:hover { filter: brightness(1.05); }
+.umb-go:active { transform: translateY(4px); box-shadow: 0 2px 0 #b9411f, 0 4px 10px rgba(232,97,60,.3); }
+.umb-go[disabled] { cursor: default; filter: saturate(.7) brightness(.95); }
+.umb-go .umb-spin { display: none; width: 18px; height: 18px; margin: -3px auto; border: 3px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: umbSpin .7s linear infinite; }
+.umb-go.busy .umb-t { display: none; }
+.umb-go.busy .umb-spin { display: block; }
+.umb-row { display: flex; justify-content: space-between; gap: 10px; margin-top: 14px; font-size: 13.5px; }
+.umb-link { border: 0; background: none; padding: 0; color: #e8613c; font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+.umb-link[disabled] { color: #a7a3b3; cursor: default; }
+.umb-foot { display: block; line-height: 1.5; padding: 12px 18px 16px; border-top: 1px solid #f0eef4; color: #8a8698; font-size: 12px; text-align: center; }
+.umb-foot a { color: #6d6980; }
+.umb-done { text-align: center; padding: 8px 0 6px; }
+.umb-tick { width: 64px; height: 64px; margin: 0 auto 10px; border-radius: 50%; background: #2fbf71; color: #fff; font-size: 34px; font-weight: 900; display: flex; align-items: center; justify-content: center; animation: umbPop .35s cubic-bezier(.2,1.5,.4,1); box-shadow: 0 8px 20px rgba(47,191,113,.4); }
+.umb-shake { animation: umbShake .32s; }
+.umb-pay .umb-card { max-width: 480px; }
+.umb-pay .umb-hero { padding: 16px 20px; }
+.umb-pay-mount { min-height: 320px; padding: 6px 6px 10px; }
+.umb-pay-load { display: flex; align-items: center; justify-content: center; height: 300px; }
+.umb-pay-load span { width: 34px; height: 34px; border: 4px solid #f3d6cc; border-top-color: #e8613c; border-radius: 50%; animation: umbSpin .7s linear infinite; }
+@media (max-width: 520px) and (orientation: portrait) {
+  .umb-ov { align-items: flex-end; padding: 0; }
+  .umb-card { max-width: none; border-radius: 22px 22px 0 0; max-height: 92%; animation: umbUp .3s cubic-bezier(.2,1,.3,1); padding-bottom: env(safe-area-inset-bottom, 0px); }
+}
+@keyframes umbFade { from { opacity: 0; } }
+@keyframes umbPop { from { opacity: 0; transform: scale(.9) translateY(10px); } }
+@keyframes umbUp { from { transform: translateY(100%); } }
+@keyframes umbSpin { to { transform: rotate(360deg); } }
+@keyframes umbShake { 25% { transform: translateX(-7px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-3px); } }
+
+.umb-who { display: flex; align-items: center; gap: 14px; padding: 4px 0 16px; }
+.umb-ava { flex: none; width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(135deg, #f0753f, #c9472a); color: #fff; font-size: 24px; font-weight: 850; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(232,97,60,.35); }
+.umb-who b { display: block; font-size: 16px; color: #1d1b26; word-break: break-all; }
+.umb-who small { display: block; margin-top: 3px; font-size: 13px; color: #2a9d5c; font-weight: 700; }
+.umb-out { width: 100%; margin-top: 12px; padding: 13px; border: 2px solid #ece9f1; border-radius: 14px; background: #fff; color: #6d6980; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.umb-out:hover { border-color: #e8613c; color: #e8613c; }
+</style>
+<script id="umb-ui-js">
+// UmbrellaSoftware sign-in and checkout windows. The game's Umbrella add-on calls these
+// when they exist (and falls back to its own plain window when they don't), so the look
+// can change without rebuilding the games.
+(function () {
+  var LOGO = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#fff"/><path d="M12 34a20 20 0 0 1 40 0c-3-3-7-3-10 0-3-3-7-3-10 0-3-3-7-3-10 0-3-3-7-3-10 0z" fill="#e8613c"/><path d="M32 34v14a4 4 0 0 1-8 0" fill="none" stroke="#e8613c" stroke-width="4" stroke-linecap="round"/></svg>';
+  var game = (document.title || 'this game').replace(/\s*[|·-].*$/, '');
+  function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function keep(e) { e.stopPropagation(); }
+  function shield(o) { ['keydown', 'keyup', 'keypress', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'wheel'].forEach(function (t) { o.addEventListener(t, keep); }); }
+  var hero = function (title, sub) {
+    return '<div class="umb-top"><div class="umb-hero"><div class="umb-brand">' + LOGO + 'UmbrellaSoftware</div>' +
+      '<h2 class="umb-h">' + title + '</h2><p class="umb-sub">' + sub + '</p></div>' +
+      '<div class="umb-game" style="background-image:url(index.144x144.png)"></div></div>';
+  };
+
+  window.umbrellaSignInUI = function (api, app, reason) {
+    return new Promise(function (resolve) {
+      var old = document.getElementById('umb-in'); if (old) old.remove();
+      var back = /bring back|restore/i.test(reason || '');
+      var o = el('<div id="umb-in" class="umb-ov" role="dialog" aria-modal="true" aria-label="Sign in"><div class="umb-card">' +
+        '<button class="umb-x" type="button" aria-label="Close">✕</button>' +
+        hero(back ? 'Welcome back!' : 'Keep your purchases safe', back ? 'Sign in to bring back everything you’ve bought in ' + esc(game) + '.' : 'A free UmbrellaSoftware account keeps everything you buy in ' + esc(game) + ', on any device.') +
+        '<div class="umb-body"><div class="umb-step"></div></div>' +
+        '<div class="umb-foot">🔒 Free account. By continuing you agree to our <a href="https://umbrellasoftware.com.au/terms/" target="_blank" rel="noopener">terms</a> &amp; <a href="https://umbrellasoftware.com.au/privacy/" target="_blank" rel="noopener">privacy</a>.</div>' +
+        '</div></div>');
+      shield(o);
+      document.body.appendChild(o);
+      var box = o.querySelector('.umb-step'), card = o.querySelector('.umb-card');
+      var addr = '', cool = 0, timer = null, closed = false;
+      function finish(d) { if (closed) return; closed = true; clearInterval(timer); o.remove(); resolve(d); }
+      async function post(path, body) {
+        try {
+          var r = await fetch(api + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+          var j = await r.json().catch(function () { return {}; });
+          return r.ok && !j.error ? j : { error: j.error || 'failed', message: j.message || 'Something went wrong. Please try again.' };
+        } catch (e) { return { error: 'offline', message: "Can't reach the internet right now." }; }
+      }
+      function busy(b, on) { b.disabled = on; b.classList.toggle('busy', on); }
+      function fail(msg) { o.querySelector('.umb-err').textContent = msg; card.classList.remove('umb-shake'); void card.offsetWidth; card.classList.add('umb-shake'); }
+      function emailStep() {
+        box.innerHTML = '<ul class="umb-perks">' +
+          '<li><i>✓</i><span>Everything you buy stays yours, even on a new computer or phone</span></li>' +
+          '<li><i>✓</i><span>Secure payments by Stripe, and items arrive in the game instantly</span></li>' +
+          '<li><i>✓</i><span>One quick code by email, then you stay signed in. No password to remember</span></li></ul>' +
+          '<div class="umb-field"><input class="umb-in" type="email" inputmode="email" autocomplete="email" placeholder="Your email address" aria-label="Email address"></div>' +
+          '<div class="umb-err" role="alert"></div>' +
+          '<button class="umb-go" type="button"><span class="umb-t">Continue</span><span class="umb-spin"></span></button>';
+        var f = box.querySelector('input'), b = box.querySelector('.umb-go');
+        f.value = addr;
+        async function go() {
+          var v = f.value.trim();
+          if (!/^\S+@\S+\.\S+$/.test(v)) return fail('Please enter your email address.');
+          busy(b, true);
+          var r = await post('/auth/email/start', { email: v, app: app });
+          busy(b, false);
+          if (r.error) return fail(r.message);
+          addr = v; codeStep();
+        }
+        b.onclick = go;
+        f.onkeydown = function (e) { if (e.key === 'Enter') go(); };
+        setTimeout(function () { f.focus(); }, 60);
+      }
+      function codeStep() {
+        box.innerHTML = '<p style="margin:0 0 14px;font-size:15px;line-height:1.45;color:#3a3747">We emailed a 6-digit code to <b style="color:#1d1b26">' + esc(addr) + '</b>. It can take a minute, so check spam too.</p>' +
+          '<div class="umb-field"><input class="umb-in code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-label="6-digit code"></div>' +
+          '<div class="umb-err" role="alert"></div>' +
+          '<button class="umb-go" type="button"><span class="umb-t">Sign in</span><span class="umb-spin"></span></button>' +
+          '<div class="umb-row"><button class="umb-link umb-back" type="button">← Change email</button><button class="umb-link umb-again" type="button"></button></div>';
+        var f = box.querySelector('input'), b = box.querySelector('.umb-go'), again = box.querySelector('.umb-again');
+        function tick() { again.disabled = cool > 0; again.textContent = cool > 0 ? 'Resend in ' + cool + 's' : 'Resend code'; }
+        cool = 30; tick(); clearInterval(timer);
+        timer = setInterval(function () { if (cool > 0) { cool--; tick(); } }, 1000);
+        async function go() {
+          var v = f.value.replace(/\D/g, '');
+          if (v.length !== 6) return fail('Enter the 6 digits from the email.');
+          busy(b, true);
+          var r = await post('/auth/email/verify', { email: addr, code: v, device: 'Browser' });
+          if (r.error) { busy(b, false); f.select(); return fail(r.message); }
+          clearInterval(timer);
+          box.innerHTML = '<div class="umb-done"><div class="umb-tick">✓</div><b style="font-size:20px">You’re in!</b><p style="margin:6px 0 0;color:#6d6980;font-size:14px">Signed in as ' + esc(r.user.email) + '</p></div>';
+          o.querySelector('.umb-foot').style.visibility = 'hidden';
+          setTimeout(function () { finish({ token: r.token, email: r.user.email }); }, 1100);
+        }
+        f.oninput = function () { f.value = f.value.replace(/\D/g, '').slice(0, 6); if (f.value.length === 6) go(); };
+        f.onkeydown = function (e) { if (e.key === 'Enter') go(); };
+        b.onclick = go;
+        box.querySelector('.umb-back').onclick = emailStep;
+        again.onclick = async function () {
+          if (cool > 0) return;
+          cool = 30; tick();
+          var r = await post('/auth/email/start', { email: addr, app: app });
+          o.querySelector('.umb-err').textContent = r.error ? r.message : '';
+          if (!r.error) { o.querySelector('.umb-err').style.color = '#2a9d5c'; o.querySelector('.umb-err').textContent = 'New code sent.'; }
+        };
+        setTimeout(function () { f.focus(); }, 60);
+      }
+      o.querySelector('.umb-x').onclick = function () { finish({}); };
+      o.addEventListener('click', function (e) { if (e.target === o) finish({}); });
+      emailStep();
+    });
+  };
+
+  // Stripe's secure checkout inside a branded window. Resolves 'paid' or 'closed'.
+  window.umbrellaCheckoutUI = function (pk, secret) {
+    return new Promise(async function (resolve) {
+      var old = document.getElementById('umb-pay'); if (old) old.remove();
+      var o = el('<div id="umb-pay" class="umb-ov umb-pay" role="dialog" aria-modal="true" aria-label="Checkout"><div class="umb-card">' +
+        '<button class="umb-x" type="button" aria-label="Close">✕</button>' +
+        '<div class="umb-hero"><div class="umb-brand">' + LOGO + 'UmbrellaSoftware · ' + esc(game) + '</div>' +
+        '<p class="umb-sub" style="margin-top:6px">🔒 Secure checkout. Your items arrive in the game the moment you pay.</p></div>' +
+        '<div class="umb-pay-mount" id="umb-mount"><div class="umb-pay-load"><span></span></div></div></div></div>');
+      shield(o);
+      document.body.appendChild(o);
+      var co = null, closed = false;
+      function done(s) { if (closed) return; closed = true; try { co && co.destroy(); } catch (e) {} o.remove(); resolve(s); }
+      o.querySelector('.umb-x').onclick = function () { done('closed'); };
+      try {
+        if (!window.Stripe) await new Promise(function (ok, bad) { var s = document.createElement('script'); s.src = 'https://js.stripe.com/v3/'; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
+        co = await Stripe(pk).initEmbeddedCheckout({ fetchClientSecret: async function () { return secret; }, onComplete: function () { setTimeout(function () { done('paid'); }, 600); } });
+        if (closed) { co.destroy(); return; }
+        o.querySelector('#umb-mount').innerHTML = '';
+        co.mount('#umb-mount');
+      } catch (e) { done('failed'); }
+    });
+  };
+
+  // The signed-in account window. The add-on asks the browser's plain confirm() before signing
+  // out; that box is replaced here: the confirm is answered "no" and this window opens instead,
+  // and its Sign out button runs the add-on's sign-out again with the answer "yes".
+  var nativeConfirm = window.confirm ? window.confirm.bind(window) : null;
+  var forceYes = false;
+  window.confirm = function (msg) {
+    var m = /^Signed in as (.+?)\.\s/.exec(String(msg || ''));
+    if (!m) return nativeConfirm ? nativeConfirm(msg) : false;
+    if (forceYes) { forceYes = false; return true; }
+    setTimeout(function () { window.umbrellaAccountUI(m[1]); }, 0);
+    return false;
+  };
+  window.umbrellaAccountUI = function (email) {
+    var old = document.getElementById('umb-acc'); if (old) old.remove();
+    var o = el('<div id="umb-acc" class="umb-ov" role="dialog" aria-modal="true" aria-label="Your account"><div class="umb-card">' +
+      '<button class="umb-x" type="button" aria-label="Close">\u2715</button>' +
+      hero('Your account', 'Everything you buy in ' + esc(game) + ' is saved to this account.') +
+      '<div class="umb-body"><div class="umb-who"><div class="umb-ava">' + esc(email.charAt(0).toUpperCase()) + '</div><div><b>' + esc(email) + '</b><small>\u2713 Signed in on this device</small></div></div>' +
+      '<button class="umb-go" type="button"><span class="umb-t">Back to the game</span></button>' +
+      '<button class="umb-out" type="button">Sign out of this device</button></div>' +
+      '<div class="umb-foot">Signing out keeps your purchases safe on your account. Sign in again any time with a quick email code.</div>' +
+      '</div></div>');
+    shield(o);
+    document.body.appendChild(o);
+    var close = function () { o.remove(); };
+    o.querySelector('.umb-x').onclick = close;
+    o.querySelector('.umb-go').onclick = close;
+    o.addEventListener('click', function (e) { if (e.target === o) close(); });
+    o.querySelector('.umb-out').onclick = function () {
+      close();
+      forceYes = true;
+      if (window.umbrellaAccount) window.umbrellaAccount();
+      setTimeout(function () { forceYes = false; }, 3000);
+    };
+  };
+})();
+</script>
+</head>
+	<body><div id="umb-bar"><div class="umb-l"><a class="umb-home" href="/" target="_blank" rel="noopener"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#e8613c"/><path d="M12 34a20 20 0 0 1 40 0c-3-3-7-3-10 0-3-3-7-3-10 0-3-3-7-3-10 0-3-3-7-3-10 0z" fill="#fff"/><path d="M32 34v14a4 4 0 0 1-8 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg><span><b>Umbrella</b>Software</span></a><span class="umb-sep"></span><span class="umb-bgame"><img src="index.144x144.png" alt="">Paper Plane Patrol</span></div><button id="umb-acct" type="button" onclick="window.umbrellaAccount&amp;&amp;window.umbrellaAccount()">Sign in</button></div><button id="umb-tab" type="button" aria-label="Sign in" onclick="window.umbrellaAccount&amp;&amp;window.umbrellaAccount()"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#e8613c"/><path d="M12 34a20 20 0 0 1 40 0c-3-3-7-3-10 0-3-3-7-3-10 0-3-3-7-3-10 0-3-3-7-3-10 0z" fill="#fff"/><path d="M32 34v14a4 4 0 0 1-8 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg><span>Sign in</span></button>
+		<canvas id="canvas">
+			Your browser does not support the canvas tag.
+		</canvas>
+
+		<noscript>
+			Your browser does not support JavaScript.
+		</noscript>
+
+		<div id="status">
+			<img id="status-splash" class="show-image--false fullsize--true use-filter--true" src="index.png" alt="">
+			<progress id="status-progress"></progress>
+			<div id="status-notice"></div>
+		</div>
+
+		<script src="../../engine/godot-aeb72635d316.js"></script>
+		<script>
+const GODOT_CONFIG = {"args":(window.UMB_ARGS||[]),"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"../../engine/godot-aeb72635d316","mainPack":"index.pck","experimentalVK":true,"fileSizes":{"index.pck":865664,"../../engine/godot-aeb72635d316.wasm":26668745},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":""};
+const GODOT_THREADS_ENABLED = false;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusProgress = document.getElementById('status-progress');
+	const statusNotice = document.getElementById('status-notice');
+
+	let initializing = true;
+	let statusMode = '';
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			statusOverlay.remove();
+			initializing = false;
+			return;
+		}
+		statusOverlay.style.visibility = 'visible';
+		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		statusMode = mode;
+	}
+
+	function setStatusNotice(text) {
+		while (statusNotice.lastChild) {
+			statusNotice.removeChild(statusNotice.lastChild);
+		}
+		const lines = text.split('\n');
+		lines.forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		if (err instanceof Error) {
+			setStatusNotice(err.message);
+		} else if (typeof err === 'string') {
+			setStatusNotice(err);
+		} else {
+			setStatusNotice('An unknown error occurred.');
+		}
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
+			let serviceWorkerRegistrationPromise;
+			try {
+				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
+			} catch (err) {
+				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
+			}
+			// There's a chance that installing the service worker would fix the issue
+			Promise.race([
+				serviceWorkerRegistrationPromise.then((registration) => {
+					if (registration != null) {
+						return Promise.reject(new Error('Service worker already exists.'));
+					}
+					return registration;
+				}).then(() => engine.installServiceWorker()),
+				// For some reason, `getRegistration()` can stall
+				new Promise((resolve) => {
+					setTimeout(() => resolve(), 2000);
+				}),
+			]).then(() => {
+				// Reload if there was no error.
+				window.location.reload();
+			}).catch((err) => {
+				console.error('Error while registering service worker:', err);
+			});
+		} else {
+			// Display the message as usual
+			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
+			displayFailureNotice(missingMsg + missing.join('\n'));
+		}
+	} else {
+		setStatusMode('progress');
+		engine.startGame({
+			'onProgress': function (current, total) {
+				if (current > 0 && total > 0) {
+					statusProgress.value = current;
+					statusProgress.max = total;
+				} else {
+					statusProgress.removeAttribute('value');
+					statusProgress.removeAttribute('max');
+				}
+			},
+		}).then(() => {
+			setStatusMode('hidden');
+		}, displayFailureNotice);
+	}
+}());
+		</script>
+	</body>
+</html>
+
