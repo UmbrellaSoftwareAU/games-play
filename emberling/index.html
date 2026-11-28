@@ -174,8 +174,31 @@ html, body { background: #2a1238; overscroll-behavior: none; -webkit-user-select
 /* the game icon while the game engine downloads */
 #status::before { content: ''; position: absolute; left: 50%; top: 42%; width: min(46vw, 260px); aspect-ratio: 1; transform: translate(-50%, -50%); background: url(index.512x512.png) center / contain no-repeat; border-radius: 22%; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
 </style>
-	</head>
-	<body>
+	<style id="umb-frame">
+html, body { background: radial-gradient(ellipse at 50% 35%,color-mix(in srgb,#2a1238 85%,white) 0%,#2a1238 45%,color-mix(in srgb,#2a1238 55%,black) 100%) fixed !important; }
+#umb-dots { position: fixed; left: 0; right: 0; top: 0; bottom: 0; background: radial-gradient(circle,rgba(255,255,255,.06) 0 2px,transparent 3px) 0 0/38px 38px; pointer-events: none; }
+#canvas { position: absolute; top: 0; left: 0; right: 0; margin: 0 auto; box-shadow: 0 0 48px rgba(0,0,0,.45); }
+.umb-side { position: fixed; top: 0; bottom: 0; width: calc((100vw - 75vh) / 2); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 2vh; pointer-events: none; font: 600 clamp(14px, 1.6vh, 22px)/1.4 system-ui, sans-serif; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,.5); text-align: center; }
+.umb-side.l { left: 0; } .umb-side.r { right: 0; }
+.umb-side img { width: min(60%, 22vh); border-radius: 22%; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+.umb-side b { font-size: 1.9em; }
+.umb-side span { opacity: .85; }
+@media (min-aspect-ratio: 5/4) { .umb-side { display: flex; } }
+</style>
+<script>
+(function () {
+  try {
+    var d = Object.getOwnPropertyDescriptor(window, 'innerWidth') || Object.getOwnPropertyDescriptor(Window.prototype, 'innerWidth');
+    if (!d || !d.get) return;
+    Object.defineProperty(window, 'innerWidth', { configurable: true, get: function () {
+      var w = d.get.call(window), h = window.innerHeight;
+      return Math.min(w, Math.round(h * 0.75));
+    } });
+  } catch (e) {}
+})();
+</script>
+</head>
+	<body><div id="umb-dots"></div><div class="umb-side l"><img src="index.512x512.png" alt=""><b>Emberling</b><span>UmbrellaSoftware</span></div><div class="umb-side r"><span>Plays with mouse or keyboard</span><span>F11: full screen</span><span>Progress and purchases stay on your UmbrellaSoftware account</span></div>
 		<canvas id="canvas">
 			Your browser does not support the canvas tag.
 		</canvas>
