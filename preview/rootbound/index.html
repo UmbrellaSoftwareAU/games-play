@@ -494,7 +494,7 @@ html.umb-win #canvas { visibility: hidden; }
       function done(s) { if (closed) return; closed = true; try { co && co.destroy(); } catch (e) {} o.remove(); resolve(s); }
       o.querySelector('.umb-x').onclick = function () { done('closed'); };
       try {
-        if (!window.Stripe) await new Promise(function (ok, bad) { var s = document.createElement('script'); s.src = 'https://js.stripe.com/v3/'; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
+        if (!window.Stripe) await new Promise(function (ok, bad) { var s = document.getElementById('umb-stripe-js'); var fresh = !s; if (fresh) { s = document.createElement('script'); s.id = 'umb-stripe-js'; s.src = 'https://js.stripe.com/v3/'; } s.addEventListener('load', ok); s.addEventListener('error', bad); if (fresh) document.head.appendChild(s); var t = setInterval(function () { if (window.Stripe) { clearInterval(t); ok(); } }, 100); });
         co = await Stripe(pk).initEmbeddedCheckout({ fetchClientSecret: async function () { return secret; }, onComplete: function () { setTimeout(function () { done('paid'); }, 600); } });
         if (closed) { co.destroy(); return; }
         o.querySelector('#umb-mount').innerHTML = '';
@@ -538,6 +538,17 @@ html.umb-win #canvas { visibility: hidden; }
       setTimeout(function () { forceYes = false; }, 3000);
     };
   };
+  // Matt, 29 Nov: Google Pay showed ~10 s after checkout opened. Warm up Stripe early:
+  // connect to its servers at once and fetch Stripe.js quietly once the game has started.
+  ['https://js.stripe.com', 'https://api.stripe.com', 'https://m.stripe.network', 'https://pay.google.com'].forEach(function (u) {
+    var l = document.createElement('link'); l.rel = 'preconnect'; l.href = u; l.crossOrigin = ''; document.head.appendChild(l);
+  });
+  function warm() {
+    if (window.Stripe || document.getElementById('umb-stripe-js')) return;
+    var s = document.createElement('script'); s.id = 'umb-stripe-js'; s.async = true; s.src = 'https://js.stripe.com/v3/';
+    document.head.appendChild(s);
+  }
+  window.addEventListener('load', function () { setTimeout(warm, 4000); });
 })();
 </script>
 </head>
