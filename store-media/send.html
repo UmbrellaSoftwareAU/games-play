@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><title>Store media helper</title>
+<p>Sending store pictures to the window that opened this one. You can close this when it says done.</p><p id="s">waiting</p>
+<script>
+// Store media helper: the store console (App Store Connect or Play Console) opens this page and asks for
+// files from this folder; they are sent back as blobs with postMessage (the consoles can't fetch them).
+const OK = ['https://appstoreconnect.apple.com', 'https://play.google.com'];
+addEventListener('message', async (e) => {
+  if (!OK.includes(e.origin) || !e.data || !Array.isArray(e.data.files)) return;
+  for (const f of e.data.files) {
+    if (!/^[a-z0-9_\/.-]+$/i.test(f) || f.includes('..')) continue;
+    const r = await fetch(f, { cache: 'no-store' });
+    e.source.postMessage({ file: f, status: r.status, blob: r.ok ? await r.blob() : null }, e.origin);
+  }
+  document.getElementById('s').textContent = 'done';
+});
+if (opener) for (const o of OK) try { opener.postMessage('store-media-ready', o); } catch (err) {}
+</script>
