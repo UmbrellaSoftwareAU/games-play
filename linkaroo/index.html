@@ -38,7 +38,7 @@ body {
 }
 
 #status {
-	background-color: #0c1220;
+	background-color: #1fa38a;
 	display: flex;
 	flex-direction: column;
 	justify-content: center;
@@ -98,7 +98,7 @@ body {
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Linkaroo">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#1fa38a">
+<meta name="theme-color" content="#1b1712">
 <script>
 // iPhone sound: play even with the silent switch on, and wake the game's audio on every tap
 // (iOS only lets sound start from a finished tap, and pauses it when the app is put away).
@@ -169,7 +169,7 @@ body {
 </script>
 <style>
 :root { --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); }
-html, body { background: #1fa38a; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: none; }
+html, body { background: #1b1712; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: none; }
 #canvas { touch-action: none; }
 /* the game icon while the game engine downloads */
 #status::before { content: ''; position: absolute; left: 50%; top: 42%; width: min(46vw, 260px); aspect-ratio: 1; transform: translate(-50%, -50%); background: url(index.512x512.png) center / contain no-repeat; border-radius: 22%; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
@@ -622,7 +622,7 @@ html.umb-wide #status { top: 40px !important; }
 
 		<script src="../engine/godot-3a93ab1a262a.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":(window.UMB_ARGS||[]),"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"../engine/godot-3a93ab1a262a","mainPack":"index.pck","experimentalVK":true,"fileSizes":{"index.pck":2202036,"../engine/godot-3a93ab1a262a.wasm":26668745},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":""};
+const GODOT_CONFIG = {"args":(window.UMB_ARGS||[]),"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"../engine/godot-3a93ab1a262a","mainPack":"index.pck","experimentalVK":true,"fileSizes":{"index.pck":2204036,"../engine/godot-3a93ab1a262a.wasm":26668745},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":""};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
